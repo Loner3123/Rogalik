@@ -1,4 +1,5 @@
 using UnityEngine;
+using Ashbound.Core;
 
 namespace Ashbound.Arena
 {
@@ -23,6 +24,7 @@ namespace Ashbound.Arena
 
         public static void Shake(float duration, float magnitude)
         {
+            if (!GameSettings.ScreenShake) return;
             if (Instance != null)
             {
                 Instance.shakeTime = Mathf.Max(Instance.shakeTime, duration);

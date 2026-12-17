@@ -280,7 +280,7 @@ namespace Ashbound.Enemies
 
             Color col = isCrit ? new Color(1f, 0.88f, 0.22f) : (isBleedTick ? new Color(1f, 0.35f, 0.4f) : Color.white);
             string label = isCrit ? $"{Mathf.RoundToInt(dmg)}!" : Mathf.RoundToInt(dmg).ToString();
-            ArenaDirector.SpawnFloatingText(transform.position + Vector3.up * 0.45f, label, col, isCrit ? 1.25f : 0.9f);
+            ArenaDirector.SpawnFloatingText(transform.position + Vector3.up * 0.45f, label, col, isCrit ? 1.25f : 0.9f, isDamageNumber: true);
 
             if (def.isBoss) ArenaDirector.Instance?.UpdateBossUI(this);
 

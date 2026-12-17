@@ -21,6 +21,7 @@ namespace Ashbound.UI
         public GameObject altarPanel;
         public GameObject bestiaryPanel;
         public GameObject guidePanel;
+        public GameObject settingsPanel;
 
         [Header("Контейнеры динамических списков")]
         public Transform heroesContainer;
@@ -32,9 +33,25 @@ namespace Ashbound.UI
         {
             Time.timeScale = 1f;
             GameSession.EnsureExists();
+            GameSettings.ApplyAudio();
             AudioController.Instance?.PlayMenuMusic();
             CloseAllSubPanels();
             RefreshMenu();
+        }
+
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if ((altarPanel != null && altarPanel.activeSelf) ||
+                    (bestiaryPanel != null && bestiaryPanel.activeSelf) ||
+                    (guidePanel != null && guidePanel.activeSelf) ||
+                    (settingsPanel != null && settingsPanel.activeSelf))
+                {
+                    AudioController.Instance?.PlaySFX("UIClick", 0.7f);
+                    CloseAllSubPanels();
+                }
+            }
         }
 
         public void RefreshMenu()
@@ -87,11 +104,19 @@ namespace Ashbound.UI
             if (guidePanel != null) guidePanel.SetActive(true);
         }
 
+        public void OnOpenSettingsClicked()
+        {
+            AudioController.Instance?.PlaySFX("UIClick", 0.75f);
+            CloseAllSubPanels();
+            if (settingsPanel != null) settingsPanel.SetActive(true);
+        }
+
         public void CloseAllSubPanels()
         {
             if (altarPanel != null) altarPanel.SetActive(false);
             if (bestiaryPanel != null) bestiaryPanel.SetActive(false);
             if (guidePanel != null) guidePanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
         }
 
         private void RebuildAltar()

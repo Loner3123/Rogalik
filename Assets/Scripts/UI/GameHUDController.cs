@@ -43,8 +43,9 @@ namespace Ashbound.UI
         public Button rerollBtn;
         public TextMeshProUGUI rerollBtnText;
 
-        [Header("Пауза / Поражение / Победа")]
+        [Header("Пауза / Настройки / Поражение / Победа")]
         public GameObject pausePanel;
+        public GameObject settingsPanel;
         public GameObject gameOverPanel;
         public TextMeshProUGUI gameOverStatsText;
         public GameObject victoryPanel;
@@ -61,6 +62,7 @@ namespace Ashbound.UI
         {
             if (draftPanel != null) draftPanel.SetActive(false);
             if (pausePanel != null) pausePanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
             if (gameOverPanel != null) gameOverPanel.SetActive(false);
             if (victoryPanel != null) victoryPanel.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
@@ -89,7 +91,14 @@ namespace Ashbound.UI
             {
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
                 {
-                    TogglePause();
+                    if (settingsPanel != null && settingsPanel.activeSelf)
+                    {
+                        OnCloseSettingsClicked();
+                    }
+                    else
+                    {
+                        TogglePause();
+                    }
                 }
             }
         }
@@ -198,10 +207,25 @@ namespace Ashbound.UI
         public void TogglePause()
         {
             if (pausePanel == null) return;
+            if (settingsPanel != null) settingsPanel.SetActive(false);
             bool next = !pausePanel.activeSelf;
             pausePanel.SetActive(next);
             Time.timeScale = next ? 0f : 1f;
             AudioController.Instance?.PlaySFX("UIClick", 0.7f);
+        }
+
+        public void OnOpenSettingsClicked()
+        {
+            AudioController.Instance?.PlaySFX("UIClick", 0.7f);
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(true);
+        }
+
+        public void OnCloseSettingsClicked()
+        {
+            AudioController.Instance?.PlaySFX("UIClick", 0.7f);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (pausePanel != null) pausePanel.SetActive(true);
         }
 
         public void ShowGameOverScreen()

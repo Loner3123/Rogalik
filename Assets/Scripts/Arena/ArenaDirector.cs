@@ -393,8 +393,9 @@ namespace Ashbound.Arena
             go.GetComponent<PickupBehaviour>().Init(kind, val);
         }
 
-        public static void SpawnFloatingText(Vector3 pos, string text, Color color, float scale = 1f)
+        public static void SpawnFloatingText(Vector3 pos, string text, Color color, float scale = 1f, bool isDamageNumber = false)
         {
+            if (isDamageNumber && !Ashbound.Core.GameSettings.DamageNumbers) return;
             if (AssetRegistry.Instance == null || AssetRegistry.Instance.floatingTextPrefab == null) return;
             var go = Instantiate(AssetRegistry.Instance.floatingTextPrefab, pos, Quaternion.identity);
             go.GetComponent<FloatingTextFX>().Init(text, color, scale);

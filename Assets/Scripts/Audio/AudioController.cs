@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Ashbound.Core;
 
 namespace Ashbound.Audio
 {
@@ -47,14 +48,15 @@ namespace Ashbound.Audio
             {
                 bgmSource = gameObject.AddComponent<AudioSource>();
                 bgmSource.loop = true;
-                bgmSource.volume = 0.42f;
             }
             if (sfxSource == null)
             {
                 sfxSource = gameObject.AddComponent<AudioSource>();
                 sfxSource.loop = false;
-                sfxSource.volume = 0.72f;
             }
+
+            GameSettings.EnsureLoaded();
+            ApplyVolume();
 
             sfxLookup.Clear();
             foreach (var nc in sfxList)
@@ -64,6 +66,13 @@ namespace Ashbound.Audio
                     sfxLookup[nc.key] = nc.clip;
                 }
             }
+        }
+
+        public void ApplyVolume()
+        {
+            AudioListener.volume = GameSettings.MasterVolume;
+            if (bgmSource != null) bgmSource.volume = 0.60f * GameSettings.MusicVolume;
+            if (sfxSource != null) sfxSource.volume = 0.90f * GameSettings.SfxVolume;
         }
 
         public void PlayMusic(AudioClip clip, bool loop = true)
@@ -88,11 +97,13 @@ namespace Ashbound.Audio
 
         public void PlayVictoryFanfare()
         {
-            if (bgmSource != null) bgmSource.Stop();
-            if (victoryFanfare != null && sfxSource != null)
+            if (bgmSource == null) return;
+            bgmSource.Stop();
+            if (victoryFanfare != null)
             {
-                sfxSource.pitch = 1f;
-                sfxSource.PlayOneShot(victoryFanfare, 0.9f);
+                bgmSource.loop = false;
+                bgmSource.clip = victoryFanfare;
+                bgmSource.Play();
             }
         }
 

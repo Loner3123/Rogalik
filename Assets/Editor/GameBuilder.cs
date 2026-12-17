@@ -80,7 +80,7 @@ public static class GameBuilder
             },
             locationPathName = exePath,
             target = BuildTarget.StandaloneWindows64,
-            options = BuildOptions.None
+            options = BuildOptions.CleanBuildCache
         };
 
         var report = BuildPipeline.BuildPlayer(opts);
@@ -322,25 +322,28 @@ public static class GameBuilder
         var ctrl = canvas.AddComponent<MainMenuController>();
 
         AddVignette(canvas.transform, 0.75f);
-        MakeTMP("Title", canvas.transform, "<b>ASHBOUND</b>\n<size=22><color=#cc5566>Пепельный Предел — Pixel Action Roguelite</color></size>", 64, TextAlignmentOptions.Center, new Vector2(0, 215), new Vector2(900, 140));
+        MakeTMP("Title", canvas.transform, "<b>ASHBOUND</b>\n<size=22><color=#cc5566>Пепельный Предел — Pixel Action Roguelite</color></size>", 64, TextAlignmentOptions.Center, new Vector2(0, 225), new Vector2(900, 140));
 
-        ctrl.profileSummaryText = MakeTMP("ProfileSummary", canvas.transform, "", 17, TextAlignmentOptions.Center, new Vector2(0, 118), new Vector2(960, 32));
-        ctrl.selectedHeroText = MakeTMP("SelectedHero", canvas.transform, "", 16, TextAlignmentOptions.Center, new Vector2(0, 82), new Vector2(960, 32));
+        ctrl.profileSummaryText = MakeTMP("ProfileSummary", canvas.transform, "", 17, TextAlignmentOptions.Center, new Vector2(0, 130), new Vector2(960, 32));
+        ctrl.selectedHeroText = MakeTMP("SelectedHero", canvas.transform, "", 16, TextAlignmentOptions.Center, new Vector2(0, 95), new Vector2(960, 32));
         ctrl.listButtonPrefab = prefabs.listBtn;
 
-        var playB = MakeBtn("PlayBtn", canvas.transform, "<b>НАЧАТЬ ЗАБЕГ</b>", new Vector2(0, 14), new Vector2(340, 56));
+        var playB = MakeBtn("PlayBtn", canvas.transform, "<b>НАЧАТЬ ЗАБЕГ</b>", new Vector2(0, 32), new Vector2(340, 52));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(playB.GetComponent<Button>().onClick, ctrl.OnPlayClicked);
 
-        var altarB = MakeBtn("AltarBtn", canvas.transform, "АЛТАРЬ И ГЕРОИ (МЕТА-ПРОКАЧКА)", new Vector2(0, -56), new Vector2(340, 48));
+        var altarB = MakeBtn("AltarBtn", canvas.transform, "АЛТАРЬ И ГЕРОИ (МЕТА-ПРОКАЧКА)", new Vector2(0, -32), new Vector2(340, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(altarB.GetComponent<Button>().onClick, ctrl.OnOpenAltarClicked);
 
-        var bestB = MakeBtn("BestiaryBtn", canvas.transform, "БЕСТИАРИЙ И СТАТИСТИКА", new Vector2(0, -118), new Vector2(340, 48));
+        var bestB = MakeBtn("BestiaryBtn", canvas.transform, "БЕСТИАРИЙ И СТАТИСТИКА", new Vector2(0, -88), new Vector2(340, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(bestB.GetComponent<Button>().onClick, ctrl.OnOpenBestiaryClicked);
 
-        var guideB = MakeBtn("GuideBtn", canvas.transform, "УПРАВЛЕНИЕ И МЕХАНИКИ", new Vector2(0, -180), new Vector2(340, 48));
+        var guideB = MakeBtn("GuideBtn", canvas.transform, "УПРАВЛЕНИЕ И МЕХАНИКИ", new Vector2(0, -144), new Vector2(340, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(guideB.GetComponent<Button>().onClick, ctrl.OnOpenGuideClicked);
 
-        var quitB = MakeBtn("QuitBtn", canvas.transform, "ВЫХОД", new Vector2(0, -242), new Vector2(340, 44));
+        var settB = MakeBtn("SettingsBtn", canvas.transform, "НАСТРОЙКИ", new Vector2(0, -200), new Vector2(340, 44));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(settB.GetComponent<Button>().onClick, ctrl.OnOpenSettingsClicked);
+
+        var quitB = MakeBtn("QuitBtn", canvas.transform, "ВЫХОД", new Vector2(0, -256), new Vector2(340, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(quitB.GetComponent<Button>().onClick, ctrl.OnQuitClicked);
 
         // Altar Panel (Heroes + Meta Upgrades)
@@ -384,6 +387,8 @@ public static class GameBuilder
         var closeG = MakeBtn("CloseGuide", gP.transform, "ЗАКРЫТЬ", new Vector2(0, -205), new Vector2(220, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(closeG.GetComponent<Button>().onClick, ctrl.CloseAllSubPanels);
         gP.SetActive(false);
+
+        ctrl.settingsPanel = BuildSettingsPanel(canvas.transform, ctrl.CloseAllSubPanels);
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/MainMenu.unity");
     }
@@ -535,16 +540,20 @@ public static class GameBuilder
         dPanel.SetActive(false);
 
         // Pause Panel
-        var pPanel = MakePanel("PausePanel", canvas.transform, Vector2.zero, new Vector2(420, 300));
+        var pPanel = MakePanel("PausePanel", canvas.transform, Vector2.zero, new Vector2(420, 360));
         hud.pausePanel = pPanel;
-        MakeTMP("PauseTitle", pPanel.transform, "<b>ПАУЗА</b>", 28, TextAlignmentOptions.Center, new Vector2(0, 90), new Vector2(360, 40));
-        var resB = MakeBtn("ResumeBtn", pPanel.transform, "ПРОДОЛЖИТЬ", new Vector2(0, 15), new Vector2(260, 46));
+        MakeTMP("PauseTitle", pPanel.transform, "<b>ПАУЗА</b>", 28, TextAlignmentOptions.Center, new Vector2(0, 132), new Vector2(360, 40));
+        var resB = MakeBtn("ResumeBtn", pPanel.transform, "ПРОДОЛЖИТЬ", new Vector2(0, 62), new Vector2(260, 46));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(resB.GetComponent<Button>().onClick, hud.TogglePause);
-        var restB = MakeBtn("PauseRetryBtn", pPanel.transform, "ЗАНОВО", new Vector2(0, -45), new Vector2(260, 44));
+        var pSettB = MakeBtn("PauseSettingsBtn", pPanel.transform, "НАСТРОЙКИ", new Vector2(0, 4), new Vector2(260, 44));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(pSettB.GetComponent<Button>().onClick, hud.OnOpenSettingsClicked);
+        var restB = MakeBtn("PauseRetryBtn", pPanel.transform, "ЗАНОВО", new Vector2(0, -54), new Vector2(260, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(restB.GetComponent<Button>().onClick, hud.OnRetryClicked);
-        var menuB = MakeBtn("PauseMenuBtn", pPanel.transform, "В ГЛАВНОЕ МЕНЮ", new Vector2(0, -105), new Vector2(260, 44));
+        var menuB = MakeBtn("PauseMenuBtn", pPanel.transform, "В ГЛАВНОЕ МЕНЮ", new Vector2(0, -112), new Vector2(260, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(menuB.GetComponent<Button>().onClick, hud.OnMainMenuClicked);
         pPanel.SetActive(false);
+
+        hud.settingsPanel = BuildSettingsPanel(canvas.transform, hud.OnCloseSettingsClicked);
 
         // Game Over Panel
         var goP = MakePanel("GameOverPanel", canvas.transform, Vector2.zero, new Vector2(580, 360));
@@ -763,6 +772,102 @@ public static class GameBuilder
         img.sprite = barSprite; img.type = Image.Type.Filled; img.fillMethod = Image.FillMethod.Horizontal;
         img.color = fillCol;
         return img;
+    }
+
+    private static GameObject BuildSettingsPanel(Transform parent, UnityEngine.Events.UnityAction onCloseAction)
+    {
+        var panel = MakePanel("SettingsPanel", parent, Vector2.zero, new Vector2(720, 520));
+        var sp = panel.AddComponent<SettingsPanelController>();
+        MakeTMP("SettingsTitle", panel.transform, "<b>НАСТРОЙКИ</b>", 24, TextAlignmentOptions.Center, new Vector2(0, 222), new Vector2(640, 38));
+
+        (sp.masterSlider, sp.masterValueText) = MakeSliderRow("MasterRow", panel.transform, "ОБЩАЯ ГРОМКОСТЬ", new Vector2(0, 152));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(sp.masterSlider.onValueChanged, sp.OnMasterChanged);
+
+        (sp.musicSlider, sp.musicValueText) = MakeSliderRow("MusicRow", panel.transform, "ГРОМКОСТЬ МУЗЫКИ", new Vector2(0, 98));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(sp.musicSlider.onValueChanged, sp.OnMusicChanged);
+
+        (sp.sfxSlider, sp.sfxValueText) = MakeSliderRow("SfxRow", panel.transform, "ГРОМКОСТЬ ЭФФЕКТОВ (SFX)", new Vector2(0, 44));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(sp.sfxSlider.onValueChanged, sp.OnSfxChanged);
+
+        sp.fullscreenValueText = MakeToggleRow("FullscreenRow", panel.transform, "РЕЖИМ ЭКРАНА", new Vector2(0, -18), sp.OnToggleFullscreen);
+        sp.vsyncValueText = MakeToggleRow("VSyncRow", panel.transform, "ВЕРТИКАЛЬНАЯ СИНХР. (VSYNC)", new Vector2(0, -68), sp.OnToggleVSync);
+        sp.shakeValueText = MakeToggleRow("ShakeRow", panel.transform, "ТРЯСКА КАМЕРЫ", new Vector2(0, -118), sp.OnToggleShake);
+        sp.damageTextValueText = MakeToggleRow("DmgTextRow", panel.transform, "ЦИФРЫ УРОНА НА ВРАГАХ", new Vector2(0, -168), sp.OnToggleDamageNumbers);
+
+        var resetB = MakeBtn("ResetSettingsBtn", panel.transform, "СБРОСИТЬ", new Vector2(-140, -225), new Vector2(210, 42));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(resetB.GetComponent<Button>().onClick, sp.OnResetDefaultsClicked);
+
+        var closeB = MakeBtn("CloseSettingsBtn", panel.transform, "ЗАКРЫТЬ", new Vector2(140, -225), new Vector2(210, 42));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(closeB.GetComponent<Button>().onClick, onCloseAction);
+
+        panel.SetActive(false);
+        return panel;
+    }
+
+    private static (Slider slider, TextMeshProUGUI valueLabel) MakeSliderRow(string name, Transform parent, string label, Vector2 rowPos)
+    {
+        var row = new GameObject(name, typeof(RectTransform));
+        row.transform.SetParent(parent, false);
+        var rrt = row.GetComponent<RectTransform>(); rrt.anchoredPosition = rowPos; rrt.sizeDelta = new Vector2(660, 42);
+
+        MakeTMP("Lbl", row.transform, label, 16, TextAlignmentOptions.Left, new Vector2(-190, 0), new Vector2(270, 34));
+
+        var sGo = new GameObject("Slider", typeof(RectTransform), typeof(Slider));
+        sGo.transform.SetParent(row.transform, false);
+        var srt = sGo.GetComponent<RectTransform>(); srt.anchoredPosition = new Vector2(90, 0); srt.sizeDelta = new Vector2(240, 24);
+
+        var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        bg.transform.SetParent(sGo.transform, false);
+        var bgrt = bg.GetComponent<RectTransform>();
+        bgrt.anchorMin = new Vector2(0, 0.25f); bgrt.anchorMax = new Vector2(1, 0.75f);
+        bgrt.offsetMin = Vector2.zero; bgrt.offsetMax = Vector2.zero;
+        var bgImg = bg.GetComponent<Image>(); bgImg.sprite = barSprite; bgImg.color = new Color(0.10f, 0.08f, 0.14f, 0.96f);
+
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+        fillArea.transform.SetParent(sGo.transform, false);
+        var fart = fillArea.GetComponent<RectTransform>();
+        fart.anchorMin = new Vector2(0, 0.25f); fart.anchorMax = new Vector2(1, 0.75f);
+        fart.offsetMin = new Vector2(4, 0); fart.offsetMax = new Vector2(-4, 0);
+
+        var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(fillArea.transform, false);
+        var frt = fill.GetComponent<RectTransform>(); frt.sizeDelta = new Vector2(8, 0);
+        var fImg = fill.GetComponent<Image>(); fImg.sprite = barSprite; fImg.color = new Color(0.84f, 0.25f, 0.36f, 1f);
+
+        var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+        handleArea.transform.SetParent(sGo.transform, false);
+        var hart = handleArea.GetComponent<RectTransform>();
+        hart.anchorMin = Vector2.zero; hart.anchorMax = Vector2.one;
+        hart.offsetMin = new Vector2(10, 0); hart.offsetMax = new Vector2(-10, 0);
+
+        var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        handle.transform.SetParent(handleArea.transform, false);
+        var hrt = handle.GetComponent<RectTransform>(); hrt.sizeDelta = new Vector2(18, 26);
+        var hImg = handle.GetComponent<Image>(); hImg.sprite = barSprite; hImg.color = new Color(0.95f, 0.90f, 0.88f, 1f);
+
+        var slider = sGo.GetComponent<Slider>();
+        slider.targetGraphic = hImg;
+        slider.fillRect = frt;
+        slider.handleRect = hrt;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.wholeNumbers = false;
+
+        var valTxt = MakeTMP("Val", row.transform, "100%", 16, TextAlignmentOptions.Right, new Vector2(270, 0), new Vector2(85, 34));
+        return (slider, valTxt);
+    }
+
+    private static TextMeshProUGUI MakeToggleRow(string name, Transform parent, string label, Vector2 rowPos, UnityEngine.Events.UnityAction onToggle)
+    {
+        var row = new GameObject(name, typeof(RectTransform));
+        row.transform.SetParent(parent, false);
+        var rrt = row.GetComponent<RectTransform>(); rrt.anchoredPosition = rowPos; rrt.sizeDelta = new Vector2(660, 42);
+
+        MakeTMP("Lbl", row.transform, label, 16, TextAlignmentOptions.Left, new Vector2(-155, 0), new Vector2(340, 34));
+        var btn = MakeBtn("ToggleBtn", row.transform, "ВКЛ", new Vector2(175, 0), new Vector2(250, 40), 14, TextAlignmentOptions.Center);
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(btn.GetComponent<Button>().onClick, onToggle);
+        return btn.GetComponentInChildren<TextMeshProUGUI>();
     }
 
     private static GameObject SavePrefab(GameObject go, string path)
