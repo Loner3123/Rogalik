@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 7af732ef7fc3eb6458143424880048fc
+guid: 9954063342cd9b44a9b1d244affc6631
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Georgia
+  - Tahoma
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

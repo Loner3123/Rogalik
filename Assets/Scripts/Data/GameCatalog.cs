@@ -158,7 +158,7 @@ namespace Ashbound.Data
                 id = "vanguard",
                 displayName = "Рыцарь Пепла",
                 title = "Падший страж",
-                perkDesc = "+3 Брони, 135 HP. Рывок бьёт ударной волной вокруг.",
+                perkDesc = "+3 Брони. Рывок бьёт ударной волной вокруг.",
                 unlockCost = 120,
                 baseHp = 135,
                 baseSpeed = 4.9f,

@@ -38,4 +38,4 @@
 - **Звуковые эффекты (SFX):** CC0 (Public Domain) коллекции *The Essential Retro Video Game Sound Effects Collection (512 sounds)* by Juhani Junkala (OpenGameArt), *100 CC0 SFX* by OwlishMedia (OpenGameArt) и *Interface Sounds* by Kenney.nl.
 - **Фоновая музыка (OST):** пользовательская подборка треков (меню, биомы 1–4, тема босса) + фанфара победы из *Final Fantasy VII* (`FF7 Victory Fanfare`).
 - **Графика:** оригинальные пиксель-арт спрайты, сгенерированные специально для проекта с нуля.
-- **Шрифт:** системный шрифт `Georgia.ttf` (динамический `TMP_FontAsset` с поддержкой кириллицы).
+- **Шрифт:** системный шрифт `Tahoma.ttf` (динамический `TMP_FontAsset` с поддержкой кириллицы).

@@ -164,14 +164,28 @@ public static class GameBuilder
             imp.SaveAndReimport();
         }
 
-        mainFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/Georgia SDF.asset");
+        string fontAssetPath = "Assets/Fonts/Tahoma SDF.asset";
+        mainFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontAssetPath);
         if (mainFont == null)
         {
-            Font ttf = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Georgia.ttf");
+            Font ttf = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Tahoma.ttf");
             if (ttf != null)
             {
                 mainFont = TMP_FontAsset.CreateFontAsset(ttf);
-                AssetDatabase.CreateAsset(mainFont, "Assets/Fonts/Georgia SDF.asset");
+                mainFont.name = "Tahoma SDF";
+                AssetDatabase.CreateAsset(mainFont, fontAssetPath);
+                if (mainFont.material != null)
+                {
+                    mainFont.material.name = "Tahoma SDF Material";
+                    AssetDatabase.AddObjectToAsset(mainFont.material, mainFont);
+                }
+                if (mainFont.atlasTexture != null)
+                {
+                    mainFont.atlasTexture.name = "Tahoma SDF Atlas";
+                    AssetDatabase.AddObjectToAsset(mainFont.atlasTexture, mainFont);
+                }
+                EditorUtility.SetDirty(mainFont);
+                AssetDatabase.SaveAssets();
             }
         }
 
@@ -274,8 +288,8 @@ public static class GameBuilder
         AddChildSprite(po.transform, "PortalGlow", "Assets/ArtAssets/FX/GlowRadial.png", "Effects", -2, Vector3.zero, Vector3.one * 2.8f, new Color(0.45f, 0.85f, 1f, 0.42f));
         set.portal = SavePrefab(po, "Assets/Prefabs/Arena/PortalPrefab.prefab");
 
-        // 7. UI List Button Prefab
-        var lb = MakeBtn("ListBtnPrefab", null, "Item", Vector2.zero, new Vector2(610, 42));
+        // 7. UI List Button Prefab (fits 485px ScrollView cleanly with 68px height for wrapped text!)
+        var lb = MakeBtn("ListBtnPrefab", null, "Item", Vector2.zero, new Vector2(465, 68), 14, TextAlignmentOptions.MidlineLeft);
         set.listBtn = SavePrefab(lb, "Assets/Prefabs/UI/ListBtnPrefab.prefab");
 
         return set;
@@ -341,11 +355,14 @@ public static class GameBuilder
         UnityEditor.Events.UnityEventTools.AddPersistentListener(closeAltar.GetComponent<Button>().onClick, ctrl.CloseAllSubPanels);
         altarP.SetActive(false);
 
-        // Bestiary Panel
+        // Bestiary Panel (Scrollable!)
         var bestP = MakePanel("BestiaryPanel", canvas.transform, Vector2.zero, new Vector2(880, 540));
         ctrl.bestiaryPanel = bestP;
         MakeTMP("BestTitle", bestP.transform, "<b>БЕСТИАРИЙ И ХРОНИКА ЗАБЕГОВ</b>", 22, TextAlignmentOptions.Center, new Vector2(0, 232), new Vector2(820, 36));
-        ctrl.bestiaryBodyText = MakeTMP("BestBody", bestP.transform, "", 15, TextAlignmentOptions.TopLeft, new Vector2(0, -5), new Vector2(820, 410));
+        var bestCont = CreateScrollList(bestP.transform, "BestiaryScroll", new Vector2(0, 5), new Vector2(820, 395));
+        var bestTxt = MakeTMP("BestBody", bestCont, "", 15, TextAlignmentOptions.TopLeft, Vector2.zero, new Vector2(790, 420));
+        bestTxt.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        ctrl.bestiaryBodyText = bestTxt;
         var closeBest = MakeBtn("CloseBest", bestP.transform, "ЗАКРЫТЬ", new Vector2(0, -235), new Vector2(220, 40));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(closeBest.GetComponent<Button>().onClick, ctrl.CloseAllSubPanels);
         bestP.SetActive(false);
@@ -642,7 +659,9 @@ public static class GameBuilder
         crt.anchorMin = new Vector2(0, 1); crt.anchorMax = new Vector2(1, 1);
         crt.pivot = new Vector2(0.5f, 1); crt.anchoredPosition = Vector2.zero; crt.sizeDelta = Vector2.zero;
         var vlg = cont.GetComponent<VerticalLayoutGroup>();
-        vlg.spacing = 6f; vlg.childAlignment = TextAnchor.UpperCenter;
+        vlg.padding = new RectOffset(6, 6, 4, 4);
+        vlg.spacing = 8f; vlg.childAlignment = TextAnchor.UpperCenter;
+        vlg.childControlWidth = true; vlg.childForceExpandWidth = true;
         vlg.childControlHeight = false; vlg.childForceExpandHeight = false;
         cont.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
@@ -699,7 +718,7 @@ public static class GameBuilder
         return tmp;
     }
 
-    private static GameObject MakeBtn(string name, Transform parent, string text, Vector2 pos, Vector2 size)
+    private static GameObject MakeBtn(string name, Transform parent, string text, Vector2 pos, Vector2 size, int maxFont = 16, TextAlignmentOptions align = TextAlignmentOptions.Center)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         if (parent != null) go.transform.SetParent(parent, false);
@@ -712,7 +731,20 @@ public static class GameBuilder
         cols.highlightedColor = new Color(1.25f, 0.88f, 0.92f, 1f);
         cols.pressedColor = new Color(0.75f, 0.35f, 0.42f, 1f);
         btn.colors = cols;
-        MakeTMP("Label", go.transform, text, 15, TextAlignmentOptions.Center, Vector2.zero, size - new Vector2(18, 10));
+
+        var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        lblGo.transform.SetParent(go.transform, false);
+        var lrt = lblGo.GetComponent<RectTransform>();
+        lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = new Vector2(14, 8); lrt.offsetMax = new Vector2(-14, -8);
+        var tmp = lblGo.GetComponent<TextMeshProUGUI>();
+        tmp.font = mainFont; tmp.text = text; tmp.alignment = align;
+        tmp.color = new Color(0.95f, 0.93f, 0.91f, 1f);
+        tmp.enableWordWrapping = true;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 10.5f;
+        tmp.fontSizeMax = maxFont;
+        tmp.fontSize = maxFont;
         return go;
     }
 
