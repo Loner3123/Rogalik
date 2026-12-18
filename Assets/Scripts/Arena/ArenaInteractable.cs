@@ -7,30 +7,37 @@ using Ashbound.Enemies;
 
 namespace Ashbound.Arena
 {
-    public enum ArenaObjectKind { Crate, ExplosiveBarrel, WeaponChest, BloodShrine, ExitPortal }
+    public enum ArenaObjectKind { Crate, ExplosiveBarrel, WeaponChest, BloodShrine, ExitPortal, Pillar }
 
     /// <summary>
-    /// Интерактивные объекты на арене (превышает требования ТЗ: ящики, бочки, сундуки, алтари, порталы).
+    /// Интерактивные объекты и колонны на зацикленной арене.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class ArenaInteractable : MonoBehaviour
     {
         public static readonly List<ArenaInteractable> Breakables = new List<ArenaInteractable>();
+        public static readonly List<ArenaInteractable> AllWorldObjects = new List<ArenaInteractable>();
+        public static ArenaInteractable ActivePortal { get; private set; }
 
         public ArenaObjectKind kind;
         public float hp = 20f;
+        public bool isDynamic = false;
         private bool used = false;
 
         public bool IsBreakable => kind == ArenaObjectKind.Crate || kind == ArenaObjectKind.ExplosiveBarrel;
 
         void OnEnable()
         {
+            if (!AllWorldObjects.Contains(this)) AllWorldObjects.Add(this);
             if (IsBreakable && !Breakables.Contains(this)) Breakables.Add(this);
+            if (kind == ArenaObjectKind.ExitPortal) ActivePortal = this;
         }
 
         void OnDisable()
         {
+            AllWorldObjects.Remove(this);
             Breakables.Remove(this);
+            if (ActivePortal == this) ActivePortal = null;
         }
 
         public void TakeWeaponHit(float dmg)
@@ -79,7 +86,7 @@ namespace Ashbound.Arena
                     var pl = c.GetComponent<PlayerController>();
                     if (pl != null && GameSession.EnsureExists().CurrentHero.id != "pyromancer")
                     {
-                        pl.TakeDamage(10f);
+                        pl.TakeDamage(10f, false, true);
                     }
                 }
             }

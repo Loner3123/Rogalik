@@ -331,10 +331,10 @@ namespace Ashbound.Data
 
         private static void InitBiomes()
         {
-            Biomes.Add(new BiomeDef { index = 1, sceneName = "Stage_1", displayName = "I. Пепельная Пустошь", waveDurationSeconds = 55f, bossId = "boss1", enemyPool = new[] { "bone_crawler", "ash_spitter", "rust_charger" } });
-            Biomes.Add(new BiomeDef { index = 2, sceneName = "Stage_2", displayName = "II. Ржавый Бункер", waveDurationSeconds = 65f, bossId = "boss2", enemyPool = new[] { "scrap_drone", "iron_brute", "bomber_mite" } });
-            Biomes.Add(new BiomeDef { index = 3, sceneName = "Stage_3", displayName = "III. Мёртвый Собор", waveDurationSeconds = 75f, bossId = "boss3", enemyPool = new[] { "blood_acolyte", "void_wraith", "stone_gargoyle" } });
-            Biomes.Add(new BiomeDef { index = 4, sceneName = "Stage_4", displayName = "IV. Разлом Конца", waveDurationSeconds = 85f, bossId = "boss4", enemyPool = new[] { "rift_stalker", "void_horror", "eclipse_knight" } });
+            Biomes.Add(new BiomeDef { index = 1, sceneName = "Stage_1", displayName = "I. Пепельная Пустошь", waveDurationSeconds = 600f, bossId = "boss1", enemyPool = new[] { "bone_crawler", "ash_spitter", "rust_charger" } });
+            Biomes.Add(new BiomeDef { index = 2, sceneName = "Stage_2", displayName = "II. Ржавый Бункер", waveDurationSeconds = 600f, bossId = "boss2", enemyPool = new[] { "scrap_drone", "iron_brute", "bomber_mite" } });
+            Biomes.Add(new BiomeDef { index = 3, sceneName = "Stage_3", displayName = "III. Мёртвый Собор", waveDurationSeconds = 600f, bossId = "boss3", enemyPool = new[] { "blood_acolyte", "void_wraith", "stone_gargoyle" } });
+            Biomes.Add(new BiomeDef { index = 4, sceneName = "Stage_4", displayName = "IV. Разлом Конца", waveDurationSeconds = 600f, bossId = "boss4", enemyPool = new[] { "rift_stalker", "void_horror", "eclipse_knight" } });
         }
     }
 }

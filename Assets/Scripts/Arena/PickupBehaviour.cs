@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Ashbound.Core;
 using Ashbound.Audio;
@@ -12,10 +13,22 @@ namespace Ashbound.Arena
     /// </summary>
     public class PickupBehaviour : MonoBehaviour
     {
+        public static readonly List<PickupBehaviour> ActivePickups = new List<PickupBehaviour>();
+
         public PickupKind kind;
         public int value = 5;
         private bool magnetized = false;
         private float spawnAge = 0f;
+
+        void OnEnable()
+        {
+            if (!ActivePickups.Contains(this)) ActivePickups.Add(this);
+        }
+
+        void OnDisable()
+        {
+            ActivePickups.Remove(this);
+        }
 
         public void Init(PickupKind k, int val)
         {
@@ -57,9 +70,10 @@ namespace Ashbound.Arena
             if (kind == PickupKind.XP)
             {
                 AudioController.Instance?.PlaySFX("PickupXP", 0.35f, 0.1f, 0.04f);
-                if (s.AddXp(value))
+                int levels = s.AddXp(value);
+                if (levels > 0)
                 {
-                    ArenaDirector.Instance?.OnPlayerLevelUp();
+                    ArenaDirector.Instance?.OnPlayerLevelUp(levels);
                 }
             }
             else if (kind == PickupKind.Shard)

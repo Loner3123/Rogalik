@@ -228,6 +228,10 @@ namespace Ashbound.Core
                 if (loopCount > Profile.bestLoop) Profile.bestLoop = loopCount;
             }
             if (currentBiome > Profile.bestBiome) Profile.bestBiome = currentBiome;
+            if (runActive)
+            {
+                currentHp = Mathf.Min(MaxHp, currentHp + MaxHp * 0.30f);
+            }
             SaveProfile();
         }
 
@@ -238,7 +242,7 @@ namespace Ashbound.Core
             {
                 slot.level = Mathf.Min(5, slot.level + 1);
             }
-            else if (weapons.Count < 4)
+            else if (weapons.Count < 5)
             {
                 weapons.Add(new ActiveWeaponSlot { weaponId = weaponId, level = 1 });
             }
@@ -283,18 +287,19 @@ namespace Ashbound.Core
             }
         }
 
-        public bool AddXp(int amount)
+        public int AddXp(int amount)
         {
             float mult = 1f + PassiveLevel("shard_greed") * 0.35f;
             playerXp += Mathf.Max(1, Mathf.RoundToInt(amount * mult));
-            if (playerXp >= xpToNext)
+            int gained = 0;
+            while (playerXp >= xpToNext)
             {
                 playerXp -= xpToNext;
                 playerLevel++;
-                xpToNext = Mathf.RoundToInt(xpToNext * 1.24f + 12f);
-                return true;
+                xpToNext = Mathf.RoundToInt(xpToNext * 1.17f + 14f);
+                gained++;
             }
-            return false;
+            return gained;
         }
 
         public int GetMetaLevel(string key)

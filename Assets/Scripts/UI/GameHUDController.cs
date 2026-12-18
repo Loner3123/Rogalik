@@ -146,14 +146,43 @@ namespace Ashbound.UI
             if (dir != null && biomeTimerText != null)
             {
                 string loop = s.loopCount > 0 ? $" [LOOP +{s.loopCount}]" : "";
-                if (dir.BossDefeated) biomeTimerText.text = $"<color=#66eeff>ПОРТАЛ ОТКРЫТ{loop}</color>";
-                else if (dir.BossSpawned) biomeTimerText.text = $"<color=#ff4455>БОСС БИОМА {dir.biomeIndex}{loop}</color>";
+                if (dir.BossDefeated)
+                {
+                    string hint = "";
+                    if (ArenaInteractable.ActivePortal != null && PlayerController.Instance != null)
+                    {
+                        Vector2 d = ArenaInteractable.ActivePortal.transform.position - PlayerController.Instance.transform.position;
+                        if (d.magnitude > 4f) hint = $" ({GetCompassArrow(d)} {Mathf.RoundToInt(d.magnitude)}м)";
+                    }
+                    biomeTimerText.text = $"<color=#66eeff>ПОРТАЛ ОТКРЫТ{loop}{hint}</color>";
+                }
+                else if (dir.BossSpawned)
+                {
+                    string hint = "";
+                    if (dir.ActiveBoss != null && PlayerController.Instance != null)
+                    {
+                        Vector2 d = dir.ActiveBoss.transform.position - PlayerController.Instance.transform.position;
+                        if (d.magnitude > 7f) hint = $" ({GetCompassArrow(d)} {Mathf.RoundToInt(d.magnitude)}м)";
+                    }
+                    biomeTimerText.text = $"<color=#ff4455>БОСС БИОМА {dir.biomeIndex}{loop}{hint}</color>";
+                }
                 else
                 {
-                    int sec = Mathf.CeilToInt(Mathf.Max(0f, dir.WaveTimeRemaining));
-                    biomeTimerText.text = $"БИОМ {dir.biomeIndex}{loop}  —  {sec / 60:00}:{sec % 60:00}";
+                    int el = Mathf.FloorToInt(dir.WaveElapsedSeconds);
+                    int tot = Mathf.RoundToInt(dir.WaveDurationTotal);
+                    int tier = dir.CurrentMinuteTier + 1;
+                    biomeTimerText.text = $"БИОМ {dir.biomeIndex}{loop}  —  {el / 60:00}:{el % 60:00} / {tot / 60:00}:{tot % 60:00}  <color=#ffbb55>[Орда {tier}/5]</color>";
                 }
             }
+        }
+
+        private static string GetCompassArrow(Vector2 v)
+        {
+            float deg = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
+            if (deg < 0f) deg += 360f;
+            string[] arrows = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" };
+            int idx = Mathf.RoundToInt(deg / 45f) % 8;
+            return arrows[idx];
         }
 
         public void ShowBanner(string text)

@@ -136,6 +136,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kind: 4
   hp: 20
+  isDynamic: 0
 --- !u!1 &6987927998763839031
 GameObject:
   m_ObjectHideFlags: 0

@@ -30,6 +30,9 @@ namespace Ashbound.Enemies
         private float bleedTimer;
         private float bleedTickTimer;
         private Vector2 knockbackVel;
+        private float damageScale = 1f;
+        private bool isDying = false;
+        private int sepCursor = 0;
 
         // AI state
         private float aiTimer = 1.4f;
@@ -37,8 +40,9 @@ namespace Ashbound.Enemies
         private float chargeActive = 0f;
         private Vector2 chargeDir;
         private int bossPatternIdx = 0;
+        private float bossSpiralAngle = 0f;
 
-        public bool IsAlive => currentHp > 0f;
+        public bool IsAlive => !isDying && currentHp > 0f;
 
         void Awake()
         {
@@ -63,6 +67,8 @@ namespace Ashbound.Enemies
             def = enemyDef;
             maxHp = def.maxHp * hpScale;
             currentHp = maxHp;
+            damageScale = Mathf.Max(0.5f, dmgScale);
+            isDying = false;
 
             if (AssetRegistry.Instance != null)
             {
@@ -71,7 +77,7 @@ namespace Ashbound.Enemies
                 if (sr != null && frames[0] != null) sr.sprite = frames[0];
             }
 
-            float scale = def.isBoss ? 1.45f : 1.0f;
+            float scale = def.isBoss ? 1.55f : 1.0f;
             transform.localScale = Vector3.one * scale;
             aiTimer = Random.Range(0.9f, 1.8f);
         }
@@ -138,7 +144,7 @@ namespace Ashbound.Enemies
                 if (aiTimer <= 0f)
                 {
                     aiTimer = Random.Range(1.7f, 2.5f);
-                    FireRedOrb(dir, 6.8f, def.contactDamage);
+                    FireRedOrb(dir, 6.8f, def.contactDamage * damageScale);
                 }
             }
             else if (def.behavior == EnemyBehavior.Charger)
@@ -170,18 +176,25 @@ namespace Ashbound.Enemies
                 UpdateBossAI(dir, dist, ref moveVel);
             }
 
-            // Light horde separation so mobs don't collapse onto 1 point
+            // Light O(N) horde separation using a sliding window over ActiveEnemies
             Vector2 sep = Vector2.zero;
-            int checks = 0;
-            foreach (var other in ActiveEnemies)
+            int total = ActiveEnemies.Count;
+            if (total > 1)
             {
-                if (other == this || other == null) continue;
-                Vector2 diff = (Vector2)(transform.position - other.transform.position);
-                float d2 = diff.sqrMagnitude;
-                if (d2 > 0.0001f && d2 < 0.72f)
+                int scanLimit = Mathf.Min(total, 12);
+                int hits = 0;
+                for (int s = 0; s < scanLimit; s++)
                 {
-                    sep += diff.normalized * (0.9f - Mathf.Sqrt(d2));
-                    if (++checks >= 4) break;
+                    sepCursor = (sepCursor + 1) % total;
+                    var other = ActiveEnemies[sepCursor];
+                    if (other == this || other == null) continue;
+                    Vector2 diff = (Vector2)(transform.position - other.transform.position);
+                    float d2 = diff.sqrMagnitude;
+                    if (d2 > 0.0001f && d2 < 0.72f)
+                    {
+                        sep += diff.normalized * (0.9f - Mathf.Sqrt(d2));
+                        if (++hits >= 4) break;
+                    }
                 }
             }
 
@@ -204,35 +217,58 @@ namespace Ashbound.Enemies
                 return;
             }
 
+            float dmg = def.contactDamage * damageScale;
             aiTimer -= Time.fixedDeltaTime;
             if (aiTimer <= 0f)
             {
-                aiTimer = def.behavior == EnemyBehavior.Boss4 ? 1.55f : 2.0f;
+                aiTimer = def.behavior == EnemyBehavior.Boss4 ? 1.45f : 1.9f;
                 bossPatternIdx = (bossPatternIdx + 1) % 3;
 
-                if (bossPatternIdx == 0)
+                if (def.behavior == EnemyBehavior.Boss3 && bossPatternIdx == 2)
                 {
-                    // Ring radial volley
-                    int n = def.biomeIndex >= 3 ? 12 : 8;
+                    // Blood Cathedral Giant: summons crimson acolytes/wraiths!
+                    ArenaDirector.Instance?.SpawnBossMinions(transform.position, Random.value < 0.5f ? "void_wraith" : "blood_acolyte", 2);
+                    chargeDir = dir;
+                    chargeWindup = 0.55f;
+                }
+                else if (def.behavior == EnemyBehavior.Boss4 && bossPatternIdx == 0)
+                {
+                    // Eclipse Sovereign: rotating spiral barrage
+                    int spokes = 10;
+                    for (int i = 0; i < spokes; i++)
+                    {
+                        float ang = (bossSpiralAngle + i * (360f / spokes)) * Mathf.Deg2Rad;
+                        FireRedOrb(new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)), 6.8f, dmg);
+                    }
+                    bossSpiralAngle += 21f;
+                }
+                else if (def.behavior == EnemyBehavior.Boss4 && bossPatternIdx == 2)
+                {
+                    // Eclipse Sovereign: summons rift guards + dash charge
+                    ArenaDirector.Instance?.SpawnBossMinions(transform.position, Random.value < 0.5f ? "rift_stalker" : "void_horror", 2);
+                    chargeDir = dir;
+                    chargeWindup = 0.5f;
+                }
+                else if (bossPatternIdx == 0)
+                {
+                    int n = def.biomeIndex >= 2 ? 12 : 8;
                     for (int i = 0; i < n; i++)
                     {
                         float ang = (i * 360f / n) * Mathf.Deg2Rad;
-                        FireRedOrb(new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)), 6.5f, def.contactDamage);
+                        FireRedOrb(new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)), 6.5f, dmg);
                     }
                 }
                 else if (bossPatternIdx == 1)
                 {
-                    // Aimed fan burst
-                    int fan = def.biomeIndex >= 3 ? 5 : 3;
+                    int fan = def.biomeIndex >= 2 ? 5 : 3;
                     for (int i = 0; i < fan; i++)
                     {
-                        float off = Mathf.Lerp(-24f, 24f, i / (float)(fan - 1));
-                        FireRedOrb(Rotate(dir, off), 8.2f, def.contactDamage);
+                        float off = Mathf.Lerp(-26f, 26f, i / (float)(fan - 1));
+                        FireRedOrb(Rotate(dir, off), 8.2f, dmg);
                     }
                 }
                 else
                 {
-                    // Windup Dash Charge
                     chargeDir = dir;
                     chargeWindup = 0.6f;
                 }
@@ -260,7 +296,7 @@ namespace Ashbound.Enemies
             var player = col.collider.GetComponent<PlayerController>();
             if (player != null)
             {
-                player.TakeDamage(def.contactDamage);
+                player.TakeDamage(def.contactDamage * damageScale);
             }
         }
 
@@ -292,6 +328,8 @@ namespace Ashbound.Enemies
 
         private void Die()
         {
+            if (isDying) return;
+            isDying = true;
             var s = GameSession.EnsureExists();
             s.RegisterEnemyKill(def.id);
             AudioController.Instance?.PlaySFX("EnemyDie", def.isBoss ? 0.9f : 0.45f, 0.12f, 0.04f);
@@ -307,12 +345,12 @@ namespace Ashbound.Enemies
                     var en = c.GetComponent<EnemyController>();
                     if (en != null && en != this)
                     {
-                        en.TakeDamage(def.behavior == EnemyBehavior.Bomber ? 38f : 26f * s.DamageMultiplier, Vector2.zero, false);
+                        en.TakeDamage(def.behavior == EnemyBehavior.Bomber ? 38f * damageScale : 26f * s.DamageMultiplier, Vector2.zero, false);
                     }
                     if (def.behavior == EnemyBehavior.Bomber)
                     {
                         var pl = c.GetComponent<PlayerController>();
-                        if (pl != null) pl.TakeDamage(def.contactDamage);
+                        if (pl != null) pl.TakeDamage(def.contactDamage * damageScale, false, true);
                     }
                 }
             }

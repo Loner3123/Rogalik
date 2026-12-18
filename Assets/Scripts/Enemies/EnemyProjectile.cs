@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Ashbound.Player;
 
@@ -9,9 +10,21 @@ namespace Ashbound.Enemies
     [RequireComponent(typeof(Rigidbody2D))]
     public class EnemyProjectile : MonoBehaviour
     {
+        public static readonly List<EnemyProjectile> ActiveEnemyProjectiles = new List<EnemyProjectile>();
+
         private Rigidbody2D rb;
         private float damage;
         private float life = 3.2f;
+
+        void OnEnable()
+        {
+            if (!ActiveEnemyProjectiles.Contains(this)) ActiveEnemyProjectiles.Add(this);
+        }
+
+        void OnDisable()
+        {
+            ActiveEnemyProjectiles.Remove(this);
+        }
 
         public void Init(Vector2 velocity, float dmg)
         {

@@ -401,7 +401,7 @@ public static class GameBuilder
             "• <b>[1 / 2 / 3]</b> или клик — выбор карты мутации/оружия при повышении уровня; <b>[R]</b> — переброс.\n" +
             "• <b>[Esc / P]</b> — пауза.\n\n" +
             "<b>СТРУКТУРА ЗАБЕГА И ПРОГРЕССА:</b>\n" +
-            "• В каждом из <b>4 биомов</b> переживите волну, сразите Босса и войдите в Портал.\n" +
+            "• В каждом из <b>4 биомов</b> (по <b>10 минут</b> на зацикленной карте) переживите усиления орды каждые 2 минуты, сразите Босса и войдите в Портал.\n" +
             "• На аренах ломайте <b>Ящики</b>, взрывайте <b>Бочки</b>, собирайте <b>Золотые Сундуки</b> и активируйте <b>Алтари Крови</b>.\n" +
             "• Тратьте <b>Осколки Бездны</b> в Алтаре меню, открывайте новых героев и заходите в <b>LOOP</b> после победы!",
             17, TextAlignmentOptions.TopLeft, new Vector2(0, 15), new Vector2(780, 380));
@@ -429,46 +429,89 @@ public static class GameBuilder
         cam.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 1f);
         camGo.AddComponent<AudioListener>();
         var camRig = camGo.AddComponent<CameraRig2D>();
-        camRig.bounds = new Vector2(5.2f, 7.6f);
+        camRig.infiniteWorld = true;
 
-        // Floor Map (28x28 units)
-        var floorGo = new GameObject($"Floor_Biome{biomeIdx}");
-        var flSr = floorGo.AddComponent<SpriteRenderer>();
-        flSr.sprite = LoadSp($"Assets/ArtAssets/Floors/Floor_Biome{biomeIdx}.png");
-        flSr.sortingLayerName = "Floor"; flSr.sortingOrder = -50;
+        // 3x3 Seamless Looping Floor Grid (each tile 28x28 = 1344px / 48 PPU -> 84x84 seamless arena)
+        var floorRoot = new GameObject($"FloorGrid_Biome{biomeIdx}");
+        var floorSp = LoadSp($"Assets/ArtAssets/Floors/Floor_Biome{biomeIdx}.png");
+        var floorTileTransforms = new Transform[9];
+        int ftIdx = 0;
+        for (int iy = -1; iy <= 1; iy++)
+        {
+            for (int ix = -1; ix <= 1; ix++)
+            {
+                var tileGo = new GameObject($"FloorTile_{ix}_{iy}");
+                tileGo.transform.SetParent(floorRoot.transform, false);
+                tileGo.transform.position = new Vector3(ix * 28f, iy * 28f, 0f);
+                var flSr = tileGo.AddComponent<SpriteRenderer>();
+                flSr.sprite = floorSp;
+                flSr.sortingLayerName = "Floor"; flSr.sortingOrder = -50;
+                floorTileTransforms[ftIdx++] = tileGo.transform;
+            }
+        }
 
-        // 4 Outer Colliders tagged "Wall"
-        CreateWall("Wall_North", new Vector3(0, 13.5f, 0), new Vector2(28, 1));
-        CreateWall("Wall_South", new Vector3(0, -13.5f, 0), new Vector2(28, 1));
-        CreateWall("Wall_West", new Vector3(-13.5f, 0, 0), new Vector2(1, 28));
-        CreateWall("Wall_East", new Vector3(13.5f, 0, 0), new Vector2(1, 28));
-
-        // 4 Tactical Pillars
-        foreach (var p in new[] { new Vector3(-6, 5, 0), new Vector3(6, 5, 0), new Vector3(-6, -5, 0), new Vector3(6, -5, 0) })
+        // 12 Tactical Pillars distributed across the 84x84 looping world (wrapped automatically!)
+        var pillarPositions = new[]
+        {
+            new Vector3(-7, 6, 0), new Vector3(7, 6, 0), new Vector3(-7, -6, 0), new Vector3(7, -6, 0),
+            new Vector3(-22, 16, 0), new Vector3(22, 16, 0), new Vector3(-22, -16, 0), new Vector3(22, -16, 0),
+            new Vector3(-32, 0, 0), new Vector3(32, 0, 0), new Vector3(0, 26, 0), new Vector3(0, -26, 0)
+        };
+        foreach (var p in pillarPositions)
         {
             var pil = new GameObject("Pillar") { tag = "Wall" };
             pil.transform.position = p;
             var psr = pil.AddComponent<SpriteRenderer>();
             psr.sprite = LoadSp($"Assets/ArtAssets/Props/Prop_Pillar_{biomeIdx}.png");
             psr.sortingLayerName = "Interactables"; psr.sortingOrder = 5;
-            pil.AddComponent<BoxCollider2D>().size = new Vector2(0.8f, 0.8f);
+            var pbc = pil.AddComponent<BoxCollider2D>();
+            pbc.size = new Vector2(0.8f, 0.8f);
+            pbc.isTrigger = false;
+            pil.AddComponent<ArenaInteractable>().kind = ArenaObjectKind.Pillar;
             AddChildSprite(pil.transform, "Shadow", "Assets/ArtAssets/FX/DropShadow.png", "Floor", 1, new Vector3(0, -0.4f, 0), new Vector3(1f, 0.4f, 1f), new Color(0,0,0,0.6f));
         }
 
-        // Initial Crates, Barrels, Chest & Blood Shrine
-        SpawnArenaProp("Crate", ArenaObjectKind.Crate, "Assets/ArtAssets/Props/Prop_Crate.png", new Vector3(-4, 2, 0), 15);
-        SpawnArenaProp("Crate", ArenaObjectKind.Crate, "Assets/ArtAssets/Props/Prop_Crate.png", new Vector3(4, -2, 0), 15);
-        SpawnArenaProp("Crate", ArenaObjectKind.Crate, "Assets/ArtAssets/Props/Prop_Crate.png", new Vector3(-9, -7, 0), 15);
-        SpawnArenaProp("Crate", ArenaObjectKind.Crate, "Assets/ArtAssets/Props/Prop_Crate.png", new Vector3(9, 7, 0), 15);
+        // Crates, Explosive Barrels, Weapon Chests & Blood Shrines across the large 84x84 looping world
+        var cratePositions = new[]
+        {
+            new Vector3(-4, 2, 0), new Vector3(4, -2, 0), new Vector3(-11, -8, 0), new Vector3(11, 8, 0),
+            new Vector3(-18, 12, 0), new Vector3(18, -12, 0), new Vector3(-26, -22, 0), new Vector3(26, 22, 0),
+            new Vector3(-35, 14, 0), new Vector3(35, -14, 0), new Vector3(-14, 30, 0), new Vector3(14, -30, 0)
+        };
+        foreach (var cp in cratePositions)
+        {
+            SpawnArenaProp("Crate", ArenaObjectKind.Crate, "Assets/ArtAssets/Props/Prop_Crate.png", cp, 15);
+        }
 
-        SpawnArenaProp("Barrel", ArenaObjectKind.ExplosiveBarrel, "Assets/ArtAssets/Props/Prop_Barrel.png", new Vector3(-3.2f, -2.8f, 0), 12);
-        SpawnArenaProp("Barrel", ArenaObjectKind.ExplosiveBarrel, "Assets/ArtAssets/Props/Prop_Barrel.png", new Vector3(3.5f, 3.0f, 0), 12);
-        SpawnArenaProp("Barrel", ArenaObjectKind.ExplosiveBarrel, "Assets/ArtAssets/Props/Prop_Barrel.png", new Vector3(-8.5f, 6.5f, 0), 12);
-        SpawnArenaProp("Barrel", ArenaObjectKind.ExplosiveBarrel, "Assets/ArtAssets/Props/Prop_Barrel.png", new Vector3(8.5f, -6.5f, 0), 12);
+        var barrelPositions = new[]
+        {
+            new Vector3(-3.5f, -3f, 0), new Vector3(3.8f, 3.2f, 0), new Vector3(-10, 8, 0), new Vector3(10, -8, 0),
+            new Vector3(-20, -4, 0), new Vector3(20, 4, 0), new Vector3(-12, -24, 0), new Vector3(12, 24, 0),
+            new Vector3(-30, 28, 0), new Vector3(30, -28, 0)
+        };
+        foreach (var bp in barrelPositions)
+        {
+            SpawnArenaProp("Barrel", ArenaObjectKind.ExplosiveBarrel, "Assets/ArtAssets/Props/Prop_Barrel.png", bp, 12);
+        }
 
-        SpawnArenaProp("WeaponChest", ArenaObjectKind.WeaponChest, "Assets/ArtAssets/Props/Prop_Chest.png", new Vector3(0f, -8.5f, 0), 999);
-        var sh = SpawnArenaProp("BloodShrine", ArenaObjectKind.BloodShrine, "Assets/ArtAssets/Props/Prop_Shrine.png", new Vector3(0f, 8.5f, 0), 999);
-        AddChildSprite(sh.transform, "ShrineGlow", "Assets/ArtAssets/FX/GlowRadial.png", "Effects", -3, Vector3.zero, Vector3.one * 2.6f, new Color(0.95f, 0.2f, 0.32f, 0.38f));
+        var chestPositions = new[]
+        {
+            new Vector3(0f, -9.5f, 0), new Vector3(-24f, 6f, 0), new Vector3(24f, -6f, 0), new Vector3(0f, 34f, 0)
+        };
+        foreach (var chp in chestPositions)
+        {
+            SpawnArenaProp("WeaponChest", ArenaObjectKind.WeaponChest, "Assets/ArtAssets/Props/Prop_Chest.png", chp, 999);
+        }
+
+        var shrinePositions = new[]
+        {
+            new Vector3(0f, 9.5f, 0), new Vector3(25f, 20f, 0), new Vector3(-25f, -20f, 0)
+        };
+        foreach (var shp in shrinePositions)
+        {
+            var sh = SpawnArenaProp("BloodShrine", ArenaObjectKind.BloodShrine, "Assets/ArtAssets/Props/Prop_Shrine.png", shp, 999);
+            AddChildSprite(sh.transform, "ShrineGlow", "Assets/ArtAssets/FX/GlowRadial.png", "Effects", -3, Vector3.zero, Vector3.one * 2.6f, new Color(0.95f, 0.2f, 0.32f, 0.38f));
+        }
 
         // Player
         var player = new GameObject("Player") { tag = "Player" };
@@ -494,12 +537,15 @@ public static class GameBuilder
         AddChildSprite(player.transform, "Shadow", "Assets/ArtAssets/FX/DropShadow.png", "Floor", 5, new Vector3(0, -0.38f, 0), new Vector3(0.85f, 0.35f, 1f), new Color(0,0,0,0.65f));
         camRig.target = player.transform;
 
-        // Ambient Biome Particle Ash/Embers
+        // Ambient Biome Particle Ash/Embers attached to Camera so it follows across looping map
         var amb = new GameObject("AmbientBiomeParticles");
+        amb.transform.SetParent(camGo.transform, false);
+        amb.transform.localPosition = new Vector3(0, 0, 10f);
         var ambPs = amb.AddComponent<ParticleSystem>();
         var amMain = ambPs.main; amMain.startLifetime = 4f; amMain.startSpeed = 0.6f; amMain.startSize = 0.1f;
+        amMain.simulationSpace = ParticleSystemSimulationSpace.Local;
         amMain.startColor = biomeIdx == 3 ? new Color(0.95f, 0.25f, 0.35f, 0.35f) : (biomeIdx == 4 ? new Color(0.7f, 0.35f, 1f, 0.38f) : new Color(0.85f, 0.8f, 0.78f, 0.3f));
-        var amSh = ambPs.shape; amSh.shapeType = ParticleSystemShapeType.Box; amSh.scale = new Vector3(26, 24, 1);
+        var amSh = ambPs.shape; amSh.shapeType = ParticleSystemShapeType.Box; amSh.scale = new Vector3(24, 16, 1);
         amb.GetComponent<ParticleSystemRenderer>().material = particleMat;
         amb.GetComponent<ParticleSystemRenderer>().sortingLayerName = "Effects";
 
@@ -508,6 +554,7 @@ public static class GameBuilder
         PopulateRegistry(sys.AddComponent<AssetRegistry>(), prefabs);
         var dir = sys.AddComponent<ArenaDirector>();
         dir.biomeIndex = biomeIdx;
+        dir.floorTiles = floorTileTransforms;
 
         // HUD Canvas
         BuildGameHUD();
@@ -532,7 +579,8 @@ public static class GameBuilder
         hud.weaponsSummaryText = MakeTMP("WpnSummary", canvas.transform, "", 13, TextAlignmentOptions.Left, new Vector2(-290, 244), new Vector2(640, 30));
 
         // Top-Center Biome Timer & Top-Right Stats
-        hud.biomeTimerText = MakeTMP("BiomeTimer", canvas.transform, "БИОМ 1 — 00:55", 22, TextAlignmentOptions.Center, new Vector2(0, 318), new Vector2(460, 34));
+        hud.biomeTimerText = MakeTMP("BiomeTimer", canvas.transform, "БИОМ 1 — 00:00 / 10:00 [Орда 1/5]", 19, TextAlignmentOptions.Center, new Vector2(-10, 318), new Vector2(540, 34));
+        hud.biomeTimerText.enableAutoSizing = true; hud.biomeTimerText.fontSizeMin = 13f; hud.biomeTimerText.fontSizeMax = 19f;
         hud.statsCounterText = MakeTMP("StatsCounter", canvas.transform, "Убито: 0 | Осколки: +0", 16, TextAlignmentOptions.Right, new Vector2(445, 318), new Vector2(340, 28));
         hud.bannerText = MakeTMP("BannerText", canvas.transform, "", 24, TextAlignmentOptions.Center, new Vector2(0, 185), new Vector2(820, 44));
         hud.bannerText.gameObject.SetActive(false);

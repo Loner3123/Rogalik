@@ -13,6 +13,8 @@ namespace Ashbound.Weapons
     [RequireComponent(typeof(CircleCollider2D))]
     public class ProjectileBehaviour : MonoBehaviour
     {
+        public static readonly List<ProjectileBehaviour> ActiveProjectiles = new List<ProjectileBehaviour>();
+
         private Rigidbody2D rb;
         private SpriteRenderer sr;
         private float damage;
@@ -24,6 +26,16 @@ namespace Ashbound.Weapons
         private bool isCrit;
         private float lifeTimer = 1.6f;
         private readonly HashSet<int> hitIds = new HashSet<int>();
+
+        void OnEnable()
+        {
+            if (!ActiveProjectiles.Contains(this)) ActiveProjectiles.Add(this);
+        }
+
+        void OnDisable()
+        {
+            ActiveProjectiles.Remove(this);
+        }
 
         public void Init(Sprite sprite, Vector2 velocity, float dmg, int pierce, float kb, bool exp, float expRadius, bool bleed, bool crit)
         {

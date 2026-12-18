@@ -227,11 +227,14 @@ namespace Ashbound.Player
             }
         }
 
-        public void TakeDamage(float rawDmg, bool bypassArmor = false)
+        public void TakeDamage(float rawDmg, bool bypassArmor = false, bool isExplosion = false)
         {
             if (isDead || IsInvulnerable) return;
             var s = GameSession.EnsureExists();
-            if (!bypassArmor && s.CurrentHero.id == "pyromancer" && rawDmg < 0f) return;
+            if (isExplosion && s.CurrentHero.id == "pyromancer")
+            {
+                rawDmg *= 0.5f;
+            }
 
             float dmg = bypassArmor ? rawDmg : Mathf.Max(1f, rawDmg - s.TotalArmor);
             s.currentHp = Mathf.Max(0f, s.currentHp - dmg);
