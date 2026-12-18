@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.Video;
 using TMPro;
 using Ashbound.Audio;
 using Ashbound.Core;
@@ -24,6 +25,8 @@ public static class GameBuilder
     private static Sprite btnSprite;
     private static Sprite barSprite;
     private static Material particleMat;
+    private static VideoClip cheatsVideoClip;
+    private static RenderTexture cheatsVideoRT;
 
     private class PrefabSet
     {
@@ -193,11 +196,26 @@ public static class GameBuilder
         btnSprite = LoadSp("Assets/ArtAssets/UI/PixelBtn.png");
         barSprite = LoadSp("Assets/ArtAssets/UI/BarFill.png");
 
-        foreach (var dir in new[] { "Assets/Prefabs", "Assets/Prefabs/FX", "Assets/Prefabs/Actors", "Assets/Prefabs/Arena", "Assets/Prefabs/UI", "Assets/Animations", "Assets/Scenes" })
+        foreach (var dir in new[] { "Assets/Prefabs", "Assets/Prefabs/FX", "Assets/Prefabs/Actors", "Assets/Prefabs/Arena", "Assets/Prefabs/UI", "Assets/Animations", "Assets/Scenes", "Assets/Video" })
         {
             Directory.CreateDirectory(dir);
         }
         AssetDatabase.Refresh();
+
+        cheatsVideoClip = AssetDatabase.LoadAssetAtPath<VideoClip>("Assets/Video/CheatsVideo.mp4");
+        string rtPath = "Assets/Video/CheatsRT.renderTexture";
+        cheatsVideoRT = AssetDatabase.LoadAssetAtPath<RenderTexture>(rtPath);
+        if (cheatsVideoRT == null)
+        {
+            cheatsVideoRT = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32)
+            {
+                name = "CheatsRT",
+                filterMode = FilterMode.Bilinear
+            };
+            cheatsVideoRT.Create();
+            AssetDatabase.CreateAsset(cheatsVideoRT, rtPath);
+            AssetDatabase.SaveAssets();
+        }
 
         Texture2D pTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ArtAssets/UI/ParticlePixel.png");
         Shader sh = Shader.Find("Particles/Standard Unlit");
@@ -392,6 +410,7 @@ public static class GameBuilder
         gP.SetActive(false);
 
         ctrl.settingsPanel = BuildSettingsPanel(canvas.transform, ctrl.CloseAllSubPanels);
+        ctrl.cheatsVideoPanel = BuildCheatsVideoPanel(canvas.transform, ctrl.CloseAllSubPanels);
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/MainMenu.unity");
     }
@@ -559,6 +578,7 @@ public static class GameBuilder
         pPanel.SetActive(false);
 
         hud.settingsPanel = BuildSettingsPanel(canvas.transform, hud.OnCloseSettingsClicked);
+        hud.cheatsVideoPanel = BuildCheatsVideoPanel(canvas.transform, hud.OnCloseCheatsClicked);
 
         // Game Over Panel
         var goP = MakePanel("GameOverPanel", canvas.transform, Vector2.zero, new Vector2(580, 360));
@@ -873,6 +893,53 @@ public static class GameBuilder
         var btn = MakeBtn("ToggleBtn", row.transform, "ВКЛ", new Vector2(175, 0), new Vector2(250, 40), 14, TextAlignmentOptions.Center);
         UnityEditor.Events.UnityEventTools.AddPersistentListener(btn.GetComponent<Button>().onClick, onToggle);
         return btn.GetComponentInChildren<TextMeshProUGUI>();
+    }
+
+    private static CheatsVideoController BuildCheatsVideoPanel(Transform parent, UnityEngine.Events.UnityAction onCloseAction)
+    {
+        var panel = new GameObject("CheatsVideoPanel", typeof(RectTransform), typeof(Image));
+        panel.transform.SetParent(parent, false);
+        var prt = panel.GetComponent<RectTransform>();
+        prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one;
+        prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
+        panel.GetComponent<Image>().color = new Color(0.03f, 0.02f, 0.05f, 0.96f);
+
+        var scrGo = new GameObject("VideoScreen", typeof(RectTransform), typeof(RawImage));
+        scrGo.transform.SetParent(panel.transform, false);
+        var srt = scrGo.GetComponent<RectTransform>();
+        srt.anchoredPosition = new Vector2(0, 22);
+        srt.sizeDelta = new Vector2(1080, 608);
+        var rawImg = scrGo.GetComponent<RawImage>();
+        rawImg.texture = cheatsVideoRT;
+        rawImg.color = Color.white;
+
+        var aud = panel.AddComponent<AudioSource>();
+        aud.playOnAwake = false;
+        aud.loop = false;
+
+        var vp = panel.AddComponent<VideoPlayer>();
+        vp.playOnAwake = false;
+        vp.isLooping = true;
+        vp.clip = cheatsVideoClip;
+        vp.renderMode = VideoRenderMode.RenderTexture;
+        vp.targetTexture = cheatsVideoRT;
+        vp.aspectRatio = VideoAspectRatio.FitInside;
+        vp.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+        vp.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        vp.EnableAudioTrack(0, true);
+        vp.SetTargetAudioSource(0, aud);
+
+        var ctrl = panel.AddComponent<CheatsVideoController>();
+        ctrl.videoPlayer = vp;
+        ctrl.audioSource = aud;
+        ctrl.rawImage = rawImg;
+        ctrl.targetTexture = cheatsVideoRT;
+
+        var closeBtn = MakeBtn("CloseCheatsVideoBtn", panel.transform, "ЗАКРЫТЬ [Esc]", new Vector2(0, -318), new Vector2(240, 44));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(closeBtn.GetComponent<Button>().onClick, onCloseAction);
+
+        panel.SetActive(false);
+        return ctrl;
     }
 
     private static GameObject SavePrefab(GameObject go, string path)

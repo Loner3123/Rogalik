@@ -84,6 +84,16 @@ namespace Ashbound.Audio
             bgmSource.Play();
         }
 
+        public void PauseMusic()
+        {
+            if (bgmSource != null && bgmSource.isPlaying) bgmSource.Pause();
+        }
+
+        public void ResumeMusic()
+        {
+            if (bgmSource != null && bgmSource.clip != null && !bgmSource.isPlaying) bgmSource.UnPause();
+        }
+
         public void PlayMenuMusic() => PlayMusic(menuMusic, true);
 
         public void PlayBiomeMusic(int biomeIndex)

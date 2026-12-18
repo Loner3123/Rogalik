@@ -22,6 +22,7 @@ namespace Ashbound.UI
         public GameObject bestiaryPanel;
         public GameObject guidePanel;
         public GameObject settingsPanel;
+        public CheatsVideoController cheatsVideoPanel;
 
         [Header("Контейнеры динамических списков")]
         public Transform heroesContainer;
@@ -46,7 +47,8 @@ namespace Ashbound.UI
                 if ((altarPanel != null && altarPanel.activeSelf) ||
                     (bestiaryPanel != null && bestiaryPanel.activeSelf) ||
                     (guidePanel != null && guidePanel.activeSelf) ||
-                    (settingsPanel != null && settingsPanel.activeSelf))
+                    (settingsPanel != null && settingsPanel.activeSelf) ||
+                    (cheatsVideoPanel != null && cheatsVideoPanel.IsOpen))
                 {
                     AudioController.Instance?.PlaySFX("UIClick", 0.7f);
                     CloseAllSubPanels();
@@ -111,7 +113,12 @@ namespace Ashbound.UI
             if (settingsPanel != null) settingsPanel.SetActive(true);
         }
 
-        public void OnCheatsClicked() => GameSettings.OpenFakeCheats();
+        public void OnCheatsClicked()
+        {
+            AudioController.Instance?.PlaySFX("UIClick", 0.75f);
+            CloseAllSubPanels();
+            cheatsVideoPanel?.Open();
+        }
 
         public void CloseAllSubPanels()
         {
@@ -119,6 +126,7 @@ namespace Ashbound.UI
             if (bestiaryPanel != null) bestiaryPanel.SetActive(false);
             if (guidePanel != null) guidePanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (cheatsVideoPanel != null && cheatsVideoPanel.IsOpen) cheatsVideoPanel.Close();
         }
 
         private void RebuildAltar()

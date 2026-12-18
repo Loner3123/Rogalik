@@ -46,6 +46,7 @@ namespace Ashbound.UI
         [Header("Пауза / Настройки / Поражение / Победа")]
         public GameObject pausePanel;
         public GameObject settingsPanel;
+        public CheatsVideoController cheatsVideoPanel;
         public GameObject gameOverPanel;
         public TextMeshProUGUI gameOverStatsText;
         public GameObject victoryPanel;
@@ -63,6 +64,7 @@ namespace Ashbound.UI
             if (draftPanel != null) draftPanel.SetActive(false);
             if (pausePanel != null) pausePanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (cheatsVideoPanel != null) cheatsVideoPanel.gameObject.SetActive(false);
             if (gameOverPanel != null) gameOverPanel.SetActive(false);
             if (victoryPanel != null) victoryPanel.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
@@ -91,7 +93,11 @@ namespace Ashbound.UI
             {
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
                 {
-                    if (settingsPanel != null && settingsPanel.activeSelf)
+                    if (cheatsVideoPanel != null && cheatsVideoPanel.IsOpen)
+                    {
+                        OnCloseCheatsClicked();
+                    }
+                    else if (settingsPanel != null && settingsPanel.activeSelf)
                     {
                         OnCloseSettingsClicked();
                     }
@@ -208,6 +214,7 @@ namespace Ashbound.UI
         {
             if (pausePanel == null) return;
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (cheatsVideoPanel != null && cheatsVideoPanel.IsOpen) cheatsVideoPanel.Close();
             bool next = !pausePanel.activeSelf;
             pausePanel.SetActive(next);
             Time.timeScale = next ? 0f : 1f;
@@ -228,7 +235,19 @@ namespace Ashbound.UI
             if (pausePanel != null) pausePanel.SetActive(true);
         }
 
-        public void OnCheatsClicked() => GameSettings.OpenFakeCheats();
+        public void OnCheatsClicked()
+        {
+            AudioController.Instance?.PlaySFX("UIClick", 0.7f);
+            if (pausePanel != null) pausePanel.SetActive(false);
+            cheatsVideoPanel?.Open();
+        }
+
+        public void OnCloseCheatsClicked()
+        {
+            AudioController.Instance?.PlaySFX("UIClick", 0.7f);
+            if (cheatsVideoPanel != null) cheatsVideoPanel.Close();
+            if (pausePanel != null) pausePanel.SetActive(true);
+        }
 
         public void ShowGameOverScreen()
         {
