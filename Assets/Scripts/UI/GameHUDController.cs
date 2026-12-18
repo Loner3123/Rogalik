@@ -228,6 +228,8 @@ namespace Ashbound.UI
             if (pausePanel != null) pausePanel.SetActive(true);
         }
 
+        public void OnCheatsClicked() => GameSettings.OpenFakeCheats();
+
         public void ShowGameOverScreen()
         {
             if (gameOverPanel == null) return;

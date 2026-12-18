@@ -322,28 +322,31 @@ public static class GameBuilder
         var ctrl = canvas.AddComponent<MainMenuController>();
 
         AddVignette(canvas.transform, 0.75f);
-        MakeTMP("Title", canvas.transform, "<b>ASHBOUND</b>\n<size=22><color=#cc5566>Пепельный Предел — Pixel Action Roguelite</color></size>", 64, TextAlignmentOptions.Center, new Vector2(0, 225), new Vector2(900, 140));
+        MakeTMP("Title", canvas.transform, "<b>ASHBOUND</b>\n<size=22><color=#cc5566>Пепельный Предел — Pixel Action Roguelite</color></size>", 64, TextAlignmentOptions.Center, new Vector2(0, 235), new Vector2(900, 120));
 
-        ctrl.profileSummaryText = MakeTMP("ProfileSummary", canvas.transform, "", 17, TextAlignmentOptions.Center, new Vector2(0, 130), new Vector2(960, 32));
-        ctrl.selectedHeroText = MakeTMP("SelectedHero", canvas.transform, "", 16, TextAlignmentOptions.Center, new Vector2(0, 95), new Vector2(960, 32));
+        ctrl.profileSummaryText = MakeTMP("ProfileSummary", canvas.transform, "", 17, TextAlignmentOptions.Center, new Vector2(0, 148), new Vector2(960, 30));
+        ctrl.selectedHeroText = MakeTMP("SelectedHero", canvas.transform, "", 16, TextAlignmentOptions.Center, new Vector2(0, 114), new Vector2(960, 30));
         ctrl.listButtonPrefab = prefabs.listBtn;
 
-        var playB = MakeBtn("PlayBtn", canvas.transform, "<b>НАЧАТЬ ЗАБЕГ</b>", new Vector2(0, 32), new Vector2(340, 52));
+        var playB = MakeBtn("PlayBtn", canvas.transform, "<b>НАЧАТЬ ЗАБЕГ</b>", new Vector2(0, 54), new Vector2(340, 50));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(playB.GetComponent<Button>().onClick, ctrl.OnPlayClicked);
 
-        var altarB = MakeBtn("AltarBtn", canvas.transform, "АЛТАРЬ И ГЕРОИ (МЕТА-ПРОКАЧКА)", new Vector2(0, -32), new Vector2(340, 44));
+        var altarB = MakeBtn("AltarBtn", canvas.transform, "АЛТАРЬ И ГЕРОИ (МЕТА-ПРОКАЧКА)", new Vector2(0, -4), new Vector2(340, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(altarB.GetComponent<Button>().onClick, ctrl.OnOpenAltarClicked);
 
-        var bestB = MakeBtn("BestiaryBtn", canvas.transform, "БЕСТИАРИЙ И СТАТИСТИКА", new Vector2(0, -88), new Vector2(340, 44));
+        var bestB = MakeBtn("BestiaryBtn", canvas.transform, "БЕСТИАРИЙ И СТАТИСТИКА", new Vector2(0, -54), new Vector2(340, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(bestB.GetComponent<Button>().onClick, ctrl.OnOpenBestiaryClicked);
 
-        var guideB = MakeBtn("GuideBtn", canvas.transform, "УПРАВЛЕНИЕ И МЕХАНИКИ", new Vector2(0, -144), new Vector2(340, 44));
+        var guideB = MakeBtn("GuideBtn", canvas.transform, "УПРАВЛЕНИЕ И МЕХАНИКИ", new Vector2(0, -104), new Vector2(340, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(guideB.GetComponent<Button>().onClick, ctrl.OnOpenGuideClicked);
 
-        var settB = MakeBtn("SettingsBtn", canvas.transform, "НАСТРОЙКИ", new Vector2(0, -200), new Vector2(340, 44));
+        var settB = MakeBtn("SettingsBtn", canvas.transform, "НАСТРОЙКИ", new Vector2(0, -154), new Vector2(340, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(settB.GetComponent<Button>().onClick, ctrl.OnOpenSettingsClicked);
 
-        var quitB = MakeBtn("QuitBtn", canvas.transform, "ВЫХОД", new Vector2(0, -256), new Vector2(340, 44));
+        var cheatsB = MakeBtn("CheatsBtn", canvas.transform, "<color=#ffdd66>ЧИТЫ</color>", new Vector2(0, -204), new Vector2(340, 42));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(cheatsB.GetComponent<Button>().onClick, ctrl.OnCheatsClicked);
+
+        var quitB = MakeBtn("QuitBtn", canvas.transform, "ВЫХОД", new Vector2(0, -258), new Vector2(340, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(quitB.GetComponent<Button>().onClick, ctrl.OnQuitClicked);
 
         // Altar Panel (Heroes + Meta Upgrades)
@@ -540,16 +543,18 @@ public static class GameBuilder
         dPanel.SetActive(false);
 
         // Pause Panel
-        var pPanel = MakePanel("PausePanel", canvas.transform, Vector2.zero, new Vector2(420, 360));
+        var pPanel = MakePanel("PausePanel", canvas.transform, Vector2.zero, new Vector2(420, 410));
         hud.pausePanel = pPanel;
-        MakeTMP("PauseTitle", pPanel.transform, "<b>ПАУЗА</b>", 28, TextAlignmentOptions.Center, new Vector2(0, 132), new Vector2(360, 40));
-        var resB = MakeBtn("ResumeBtn", pPanel.transform, "ПРОДОЛЖИТЬ", new Vector2(0, 62), new Vector2(260, 46));
+        MakeTMP("PauseTitle", pPanel.transform, "<b>ПАУЗА</b>", 28, TextAlignmentOptions.Center, new Vector2(0, 158), new Vector2(360, 40));
+        var resB = MakeBtn("ResumeBtn", pPanel.transform, "ПРОДОЛЖИТЬ", new Vector2(0, 92), new Vector2(260, 44));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(resB.GetComponent<Button>().onClick, hud.TogglePause);
-        var pSettB = MakeBtn("PauseSettingsBtn", pPanel.transform, "НАСТРОЙКИ", new Vector2(0, 4), new Vector2(260, 44));
+        var pSettB = MakeBtn("PauseSettingsBtn", pPanel.transform, "НАСТРОЙКИ", new Vector2(0, 36), new Vector2(260, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(pSettB.GetComponent<Button>().onClick, hud.OnOpenSettingsClicked);
-        var restB = MakeBtn("PauseRetryBtn", pPanel.transform, "ЗАНОВО", new Vector2(0, -54), new Vector2(260, 44));
+        var pCheatB = MakeBtn("PauseCheatsBtn", pPanel.transform, "<color=#ffdd66>ЧИТЫ</color>", new Vector2(0, -20), new Vector2(260, 42));
+        UnityEditor.Events.UnityEventTools.AddPersistentListener(pCheatB.GetComponent<Button>().onClick, hud.OnCheatsClicked);
+        var restB = MakeBtn("PauseRetryBtn", pPanel.transform, "ЗАНОВО", new Vector2(0, -76), new Vector2(260, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(restB.GetComponent<Button>().onClick, hud.OnRetryClicked);
-        var menuB = MakeBtn("PauseMenuBtn", pPanel.transform, "В ГЛАВНОЕ МЕНЮ", new Vector2(0, -112), new Vector2(260, 44));
+        var menuB = MakeBtn("PauseMenuBtn", pPanel.transform, "В ГЛАВНОЕ МЕНЮ", new Vector2(0, -132), new Vector2(260, 42));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(menuB.GetComponent<Button>().onClick, hud.OnMainMenuClicked);
         pPanel.SetActive(false);
 

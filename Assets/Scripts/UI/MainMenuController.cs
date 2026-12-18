@@ -111,6 +111,8 @@ namespace Ashbound.UI
             if (settingsPanel != null) settingsPanel.SetActive(true);
         }
 
+        public void OnCheatsClicked() => GameSettings.OpenFakeCheats();
+
         public void CloseAllSubPanels()
         {
             if (altarPanel != null) altarPanel.SetActive(false);

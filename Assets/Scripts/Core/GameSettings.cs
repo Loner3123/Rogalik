@@ -156,5 +156,11 @@ namespace Ashbound.Core
                 }
             }
         }
+
+        public static void OpenFakeCheats()
+        {
+            AudioController.Instance?.PlaySFX("UIConfirm", 0.8f);
+            Application.OpenURL("https://www.youtube.com/watch?v=t_k_UDMNVEo");
+        }
     }
 }
